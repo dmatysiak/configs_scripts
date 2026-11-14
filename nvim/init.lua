@@ -20,6 +20,21 @@ vim.filetype.add({ extension = { atl = "atl" } })
 -- Filetype detection for Quint files (syntax in syntax/quint.vim)
 vim.filetype.add({ extension = { qnt = "quint" } })
 
+-- Clear search highlighting 
+local ns = vim.api.nvim_create_namespace('toggle_hlsearch')
+local function toggle_hlsearch(char)
+  if vim.fn.mode() == 'n' then
+    local keys = { '<CR>', 'n', 'N', '*', '#', '?', '/' }
+    local new_hlsearch = vim.tbl_contains(keys, vim.fn.keytrans(char))
+
+    if vim.opt.hlsearch:get() ~= new_hlsearch then
+      vim.opt.hlsearch = new_hlsearch
+    end
+  end
+end
+
+vim.on_key(toggle_hlsearch, ns)
+
 -- Focus-toggle line numbers: relative in focused normal mode, absolute otherwise
 local number_toggle = vim.api.nvim_create_augroup("NumberToggle", { clear = true })
 vim.api.nvim_create_autocmd({ "BufEnter", "FocusGained", "InsertLeave", "WinEnter" }, {
