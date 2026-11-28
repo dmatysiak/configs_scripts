@@ -152,7 +152,7 @@ vim.api.nvim_create_autocmd("LspAttach", {
     vim.keymap.set("n", "<leader>ca", vim.lsp.buf.code_action, opts)
     vim.keymap.set("n", "<leader>f", vim.lsp.buf.format, opts)
     vim.keymap.set("n", "<leader>cl", vim.lsp.codelens.run, opts)
-    if client and client.supports_method("textDocument/codeLens") then
+    if client and client:supports_method("textDocument/codeLens") then
       vim.api.nvim_create_autocmd({ "BufEnter", "InsertLeave" }, {
         buffer = args.buf,
         callback = vim.lsp.codelens.refresh,
@@ -230,9 +230,9 @@ require("lazy").setup({
       "neovim/nvim-lspconfig",
       "nvim-lua/plenary.nvim",
     },
-    opts = {
-      mappings = true,
-    },
+    init = function()
+      vim.g.lean_config = { mappings = true }
+    end,
   },
   {
     "github/copilot.vim",
