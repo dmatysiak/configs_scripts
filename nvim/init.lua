@@ -64,6 +64,25 @@ vim.opt.shiftwidth = 4
 vim.opt.softtabstop = 4
 vim.opt.textwidth = 90
 
+-- Emacs-style Tab: re-indent the line with the filetype's indent rules instead of
+-- inserting whitespace. Only where the filetype has indent rules (Clojure does, Haskell
+-- does not); elsewhere Tab keeps its usual meaning. Ctrl-T / Ctrl-D still indent and
+-- dedent by hand in insert mode. The mappings are Vimscript expressions, not Lua
+-- callbacks, so that copilot.vim can wrap the insert-mode one (accept a suggestion,
+-- else this).
+function _G.EmacsTab(mode)
+  local can_indent = vim.bo.indentexpr ~= "" or vim.bo.lisp or vim.bo.cindent
+  local keys = "<Tab>"
+  if can_indent then
+    keys = (mode == "i" and "<Cmd>normal! ==<CR>") or (mode == "x" and "=") or "=="
+  end
+  return vim.api.nvim_replace_termcodes(keys, true, false, true)
+end
+for _, mode in ipairs({ "n", "x", "i" }) do
+  vim.keymap.set(mode, "<Tab>", ("v:lua.EmacsTab('%s')"):format(mode),
+    { expr = true, replace_keycodes = false, desc = "Re-indent, where the filetype can" })
+end
+
 -- Haskell Language Server (built-in LSP config)
 vim.lsp.config.hls = {
   cmd = { "haskell-language-server-wrapper", "--lsp" },
@@ -119,6 +138,14 @@ vim.lsp.config.quint = {
   root_markers = { ".git" },
 }
 vim.lsp.enable("quint")
+
+-- ATL Language Server (jar built by the fish alias lsp_build)
+vim.lsp.config.atl_lsp = {
+  cmd = { "java", "-jar", vim.fn.expand("~/apps/atl-lsp.jar") },
+  filetypes = { "atl" },
+  root_markers = { "project.edn", ".git" },
+}
+vim.lsp.enable("atl_lsp")
 
 -- Diagnostic keybindings (global, not LSP-dependent)
 vim.keymap.set("n", "<leader>e", vim.diagnostic.open_float, { desc = "Show diagnostic" })
