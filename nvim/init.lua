@@ -356,5 +356,35 @@ vim.cmd.colorscheme("tokyonight-night")
 vim.api.nvim_set_hl(0, "NormalFloat", { bg = "#292e42", fg = "#c0caf5" })
 vim.api.nvim_set_hl(0, "FloatBorder", { bg = "#292e42", fg = "#7aa2f7" })
 
+-- Highlight every instance of the identifier under the cursor, in the current window.
+-- "Identifier" is the keyword under the cursor ('iskeyword'), matched as a whole word.
+vim.api.nvim_set_hl(0, "CursorWord", { bg = "#3b4261" })
+local cursor_word = vim.api.nvim_create_augroup("CursorWord", { clear = true })
+local function clear_cursor_word()
+  if vim.w.cursor_word_match then
+    pcall(vim.fn.matchdelete, vim.w.cursor_word_match)
+    vim.w.cursor_word_match = nil
+  end
+  vim.w.cursor_word = nil
+end
+vim.api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI" }, {
+  group = cursor_word,
+  callback = function()
+    local on_keyword = vim.fn.matchstr(vim.fn.getline("."), [[\%]] .. vim.fn.col(".") .. [[c\k]]) ~= ""
+    local word = on_keyword and vim.fn.expand("<cword>") or ""
+    if word == (vim.w.cursor_word or "") then
+      return
+    end
+    clear_cursor_word()
+    if word ~= "" then
+      vim.w.cursor_word = word
+      -- Priority -1 keeps search highlighting on top
+      vim.w.cursor_word_match =
+        vim.fn.matchadd("CursorWord", [[\V\<]] .. vim.fn.escape(word, [[\]]) .. [[\>]], -1)
+    end
+  end,
+})
+vim.api.nvim_create_autocmd("WinLeave", { group = cursor_word, callback = clear_cursor_word })
+
 -- Font (Neovide/GUI only)
 vim.o.guifont = "Iosevka Term Slab:h16"
